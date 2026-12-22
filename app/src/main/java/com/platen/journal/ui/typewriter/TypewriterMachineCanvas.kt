@@ -229,10 +229,10 @@ fun TypewriterMachineCanvas(
                     )
                 }
 
-                // 6. Brushed Steel Horizontal Rail
-                drawSteelRail(railY, w)
+                // 6. Brushed Steel Horizontal Rail + Escapement Rack + Paper Bail
+                drawSteelRail(railY, w, charAdvance, horizontalPaddingPx)
 
-                // 7. T-Shaped Striker Hammer + Print-Head Capsule
+                // 7. T-Shaped Striker Hammer + Clear-Glass Print-Head Capsule (Exposed Internals)
                 drawCapsuleAndHammer(
                     centerX = animatedCapsuleX,
                     railY = railY,
@@ -367,24 +367,51 @@ private fun DrawScope.drawInkedTypewriterLine(
     }
 }
 
-private fun DrawScope.drawSteelRail(railY: Float, width: Float) {
+private fun DrawScope.drawSteelRail(
+    railY: Float,
+    width: Float,
+    charAdvance: Float,
+    horizontalPadding: Float
+) {
     val railHeight = 14.dp.toPx()
     val top = railY - railHeight / 2f
 
-    // Subtle drop shadow under rail
+    // 1. Subtle paper-bail ruler bar above the rail with character tick graduations
+    val rulerY = railY - 19.dp.toPx()
+    drawLine(
+        color = Color(0x456B6E73),
+        start = Offset(horizontalPadding, rulerY),
+        end = Offset(width - horizontalPadding, rulerY),
+        strokeWidth = 1.dp.toPx()
+    )
+    var tickX = horizontalPadding
+    var col = 0
+    while (tickX <= width - horizontalPadding) {
+        val tickH = if (col % 5 == 0) 4.dp.toPx() else 2.dp.toPx()
+        drawLine(
+            color = Color(0x5575787D),
+            start = Offset(tickX, rulerY - tickH),
+            end = Offset(tickX, rulerY),
+            strokeWidth = 0.8.dp.toPx()
+        )
+        tickX += charAdvance
+        col++
+    }
+
+    // 2. Drop shadow under rail
     drawRect(
-        color = Color(0x30000000),
+        color = Color(0x38000000),
         topLeft = Offset(0f, top + 3.dp.toPx()),
-        size = Size(width, railHeight)
+        size = Size(width, railHeight + 2.dp.toPx())
     )
 
-    // Brushed metallic cylinder gradient
+    // 3. Brushed metallic cylinder gradient
     drawRect(
         brush = Brush.verticalGradient(
             colors = listOf(
                 Color(0xFF4F5459),
-                Color(0xFF70767D),
-                Color(0xFF2B2F33),
+                Color(0xFF8C929A),
+                Color(0xFF33373B),
                 Color(0xFF17191C)
             ),
             startY = top,
@@ -394,22 +421,52 @@ private fun DrawScope.drawSteelRail(railY: Float, width: Float) {
         size = Size(width, railHeight)
     )
 
-    // Rubberized end caps
+    // Specular highlight line along top of steel rail
+    drawLine(
+        color = Color(0x55FFFFFF),
+        start = Offset(0f, top + 2.dp.toPx()),
+        end = Offset(width, top + 2.dp.toPx()),
+        strokeWidth = 0.8.dp.toPx()
+    )
+
+    // 4. Machined escapement rack teeth along bottom edge of rail
+    val toothStep = 5.dp.toPx()
+    var tx = 18.dp.toPx()
+    while (tx < width - 18.dp.toPx()) {
+        drawRect(
+            color = Color(0xFF232629),
+            topLeft = Offset(tx, top + railHeight),
+            size = Size(2.2.dp.toPx(), 2.dp.toPx())
+        )
+        tx += toothStep
+    }
+
+    // 5. Knurled left & right platen knobs / end-caps
     val capW = 14.dp.toPx()
-    val capH = 20.dp.toPx()
+    val capH = 24.dp.toPx()
     val capTop = railY - capH / 2f
-    drawRoundRect(
-        color = Color(0xFF1C1D1F),
-        topLeft = Offset(-2.dp.toPx(), capTop),
-        size = Size(capW, capH),
-        cornerRadius = CornerRadius(4.dp.toPx())
-    )
-    drawRoundRect(
-        color = Color(0xFF1C1D1F),
-        topLeft = Offset(width - capW + 2.dp.toPx(), capTop),
-        size = Size(capW, capH),
-        cornerRadius = CornerRadius(4.dp.toPx())
-    )
+    for (capX in listOf(-2.dp.toPx(), width - capW + 2.dp.toPx())) {
+        drawRoundRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(Color(0xFF34383D), Color(0xFF1B1D20), Color(0xFF0E1012)),
+                startY = capTop,
+                endY = capTop + capH
+            ),
+            topLeft = Offset(capX, capTop),
+            size = Size(capW, capH),
+            cornerRadius = CornerRadius(4.dp.toPx())
+        )
+        // Knurl ridges
+        for (i in 1..4) {
+            val ry = capTop + i * (capH / 5f)
+            drawLine(
+                color = Color(0x40FFFFFF),
+                start = Offset(capX + 2.dp.toPx(), ry),
+                end = Offset(capX + capW - 2.dp.toPx(), ry),
+                strokeWidth = 0.8.dp.toPx()
+            )
+        }
+    }
 }
 
 private fun DrawScope.drawCapsuleAndHammer(
@@ -420,30 +477,49 @@ private fun DrawScope.drawCapsuleAndHammer(
     isNearMargin: Boolean,
     isAtMargin: Boolean
 ) {
-    val capsuleW = 84.dp.toPx()
-    val capsuleH = 38.dp.toPx()
+    val capsuleW = 92.dp.toPx()
+    val capsuleH = 42.dp.toPx()
     val left = centerX - capsuleW / 2f
     val top = railY - capsuleH / 2f
+    val radius = CornerRadius(capsuleH / 2f)
 
-    // 1. T-Shaped Striker Hammer emerging from top slot
-    val restStem = 11.dp.toPx()
+    // 1. T-Shaped Striker Hammer & Typebar Guide Fork emerging from top slot
+    val restStem = 12.dp.toPx()
     val strikeTravel = 14.dp.toPx() * hammerExtension
     val stemHeight = restStem + strikeTravel
-    val stemW = 4.dp.toPx()
-    val headW = 18.dp.toPx()
-    val headH = 4.5.dp.toPx()
+    val stemW = 4.2.dp.toPx()
+    val headW = 19.dp.toPx()
+    val headH = 5.dp.toPx()
 
-    val hammerBaseY = top + 2.dp.toPx()
+    val hammerBaseY = top + 4.dp.toPx()
     val hammerTopY = hammerBaseY - stemHeight
 
+    // Guide fork prongs flanking the hammer slot
     drawRect(
-        color = Color(0xFFB4B8BC),
+        color = Color(0xFF6B7076),
+        topLeft = Offset(centerX - 7.dp.toPx(), top - 4.dp.toPx()),
+        size = Size(2.dp.toPx(), 6.dp.toPx())
+    )
+    drawRect(
+        color = Color(0xFF6B7076),
+        topLeft = Offset(centerX + 5.dp.toPx(), top - 4.dp.toPx()),
+        size = Size(2.dp.toPx(), 6.dp.toPx())
+    )
+
+    // Hammer steel stem
+    drawRect(
+        brush = Brush.horizontalGradient(
+            colors = listOf(Color(0xFF7D8288), Color(0xFFD5D9DE), Color(0xFF63676C)),
+            startX = centerX - stemW / 2f,
+            endX = centerX + stemW / 2f
+        ),
         topLeft = Offset(centerX - stemW / 2f, hammerTopY),
         size = Size(stemW, stemHeight)
     )
+    // Hammer T-head
     drawRoundRect(
         brush = Brush.verticalGradient(
-            colors = listOf(Color(0xFF2B2E31), Color(0xFF696E73), Color(0xFF222528)),
+            colors = listOf(Color(0xFF2B2E31), Color(0xFF7C8288), Color(0xFF1F2225)),
             startY = hammerTopY - headH / 2f,
             endY = hammerTopY + headH / 2f
         ),
@@ -452,68 +528,214 @@ private fun DrawScope.drawCapsuleAndHammer(
         cornerRadius = CornerRadius(2.dp.toPx())
     )
 
-    // 2. Capsule Shadow
+    // 2. Capsule Ambient Shadow
     drawRoundRect(
-        color = Color(0x42000000),
-        topLeft = Offset(left + 1.dp.toPx(), top + 4.dp.toPx()),
+        color = Color(0x4A000000),
+        topLeft = Offset(left + 1.5.dp.toPx(), top + 5.dp.toPx()),
         size = Size(capsuleW, capsuleH),
-        cornerRadius = CornerRadius(capsuleH / 2f)
+        cornerRadius = radius
     )
 
-    // 3. Capsule Body
-    val capsuleColors = when (skin) {
-        CapsuleSkin.CREAM_CERAMIC -> listOf(
-            Color(0xFFFAF6EE),
-            Color(0xFFEDE6D8),
-            Color(0xFFD5CCB9)
-        )
-        CapsuleSkin.MATTE_OLIVE -> listOf(
-            Color(0xFF565D45),
-            Color(0xFF424835),
-            Color(0xFF2C3124)
+    // 3. Clear-Glass Capsule Internals (Clipped inside the capsule)
+    val capsulePath = Path().apply {
+        addRoundRect(
+            androidx.compose.ui.geometry.RoundRect(
+                left = left,
+                top = top,
+                right = left + capsuleW,
+                bottom = top + capsuleH,
+                cornerRadius = radius
+            )
         )
     }
+
+    clipPath(capsulePath) {
+        // Inner dark anodized chassis / PCB backplate
+        val innerBg = when (skin) {
+            CapsuleSkin.CREAM_CERAMIC -> Color(0xCC242528)
+            CapsuleSkin.MATTE_OLIVE -> Color(0xD91E231A)
+        }
+        drawRect(color = innerBg, topLeft = Offset(left, top), size = Size(capsuleW, capsuleH))
+
+        // Internal steel guide rod passing through the glass
+        drawRect(
+            color = Color(0x559DA3AA),
+            topLeft = Offset(left, railY - 4.dp.toPx()),
+            size = Size(capsuleW, 8.dp.toPx())
+        )
+
+        // Miniature copper solenoid coil (drives the hammer)
+        val coilLeft = centerX - 10.dp.toPx()
+        val coilTop = top + 7.dp.toPx()
+        val coilW = 20.dp.toPx()
+        val coilH = 12.dp.toPx()
+        drawRoundRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(Color(0xFFB87333), Color(0xFFE09F5A), Color(0xFF7A481E)),
+                startY = coilTop,
+                endY = coilTop + coilH
+            ),
+            topLeft = Offset(coilLeft, coilTop),
+            size = Size(coilW, coilH),
+            cornerRadius = CornerRadius(2.dp.toPx())
+        )
+        // Copper winding ribs
+        for (wIdx in 1..4) {
+            val wx = coilLeft + wIdx * (coilW / 5f)
+            drawLine(
+                color = Color(0x663B210B),
+                start = Offset(wx, coilTop),
+                end = Offset(wx, coilTop + coilH),
+                strokeWidth = 0.8.dp.toPx()
+            )
+        }
+
+        // Micro return spring under the coil
+        val springY = coilTop + coilH + 2.dp.toPx()
+        for (sIdx in 0..3) {
+            drawLine(
+                color = Color(0xFFB0B5BC),
+                start = Offset(centerX - 4.dp.toPx(), springY + sIdx * 2.5.dp.toPx()),
+                end = Offset(centerX + 4.dp.toPx(), springY + (sIdx + 0.5f) * 2.5.dp.toPx()),
+                strokeWidth = 1.dp.toPx()
+            )
+        }
+
+        // Signature safety-orange insulated wire routing inside the glass
+        val orangeWire = Path().apply {
+            moveTo(left + 12.dp.toPx(), railY + 9.dp.toPx())
+            cubicTo(
+                left + 26.dp.toPx(), railY + 14.dp.toPx(),
+                centerX - 18.dp.toPx(), top + 10.dp.toPx(),
+                coilLeft, coilTop + coilH / 2f
+            )
+        }
+        drawPath(
+            path = orangeWire,
+            color = Color(0xFFFF6B2B),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(
+                width = 1.8.dp.toPx(),
+                cap = androidx.compose.ui.graphics.StrokeCap.Round
+            )
+        )
+
+        // Secondary fine copper/teal wire to the right terminal
+        val rightWire = Path().apply {
+            moveTo(coilLeft + coilW, coilTop + coilH / 2f)
+            cubicTo(
+                centerX + 18.dp.toPx(), top + 12.dp.toPx(),
+                left + capsuleW - 22.dp.toPx(), railY + 10.dp.toPx(),
+                left + capsuleW - 10.dp.toPx(), railY + 4.dp.toPx()
+            )
+        }
+        drawPath(
+            path = rightWire,
+            color = Color(0xFF4FD1C5),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(
+                width = 1.2.dp.toPx(),
+                cap = androidx.compose.ui.graphics.StrokeCap.Round
+            )
+        )
+
+        // Tiny gold PCB solder pads on the right side
+        for (padY in listOf(railY - 6.dp.toPx(), railY + 4.dp.toPx())) {
+            drawCircle(
+                color = Color(0xFFD4AF37),
+                radius = 1.8.dp.toPx(),
+                center = Offset(left + capsuleW - 13.dp.toPx(), padY)
+            )
+        }
+
+        // Three Status LEDs (Green, Amber, Red) with soft glow
+        val ledY = railY - 1.dp.toPx()
+        val ledRadius = 2.6.dp.toPx()
+        val ledStartX = left + 14.dp.toPx()
+        val ledSpacing = 8.dp.toPx()
+
+        drawCircle(
+            color = Color(0x444ADE80),
+            radius = ledRadius * 2.1f,
+            center = Offset(ledStartX, ledY)
+        )
+        drawCircle(
+            color = Color(0xFF4ADE80),
+            radius = ledRadius,
+            center = Offset(ledStartX, ledY)
+        )
+
+        if (isNearMargin) {
+            drawCircle(
+                color = Color(0x44F59E0B),
+                radius = ledRadius * 2.1f,
+                center = Offset(ledStartX + ledSpacing, ledY)
+            )
+        }
+        drawCircle(
+            color = if (isNearMargin) Color(0xFFF59E0B) else Color(0xFF4A3820),
+            radius = ledRadius,
+            center = Offset(ledStartX + ledSpacing, ledY)
+        )
+
+        if (isAtMargin) {
+            drawCircle(
+                color = Color(0x44EF4444),
+                radius = ledRadius * 2.1f,
+                center = Offset(ledStartX + ledSpacing * 2f, ledY)
+            )
+        }
+        drawCircle(
+            color = if (isAtMargin) Color(0xFFEF4444) else Color(0xFF522727),
+            radius = ledRadius,
+            center = Offset(ledStartX + ledSpacing * 2f, ledY)
+        )
+
+        // 4. Frosted Clear-Glass Overlay & Diagonal Specular Reflection
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    Color(0x3DFFFFFF),
+                    Color(0x10FFFFFF),
+                    Color(0x28FFFFFF)
+                ),
+                startY = top,
+                endY = top + capsuleH
+            ),
+            topLeft = Offset(left, top),
+            size = Size(capsuleW, capsuleH)
+        )
+
+        // Diagonal glass reflection streak
+        val streak = Path().apply {
+            moveTo(left + 14.dp.toPx(), top)
+            lineTo(left + 34.dp.toPx(), top)
+            lineTo(left + 20.dp.toPx(), top + capsuleH)
+            lineTo(left + 4.dp.toPx(), top + capsuleH)
+            close()
+        }
+        drawPath(path = streak, color = Color(0x1AFFFFFF))
+    }
+
+    // 5. Crisp Glass Rim & 4 Micro Corner Screws
     drawRoundRect(
         brush = Brush.verticalGradient(
-            colors = capsuleColors,
+            colors = listOf(
+                Color(0xB8FFFFFF),
+                Color(0x40FFFFFF),
+                Color(0x80FFFFFF)
+            ),
             startY = top,
             endY = top + capsuleH
         ),
         topLeft = Offset(left, top),
         size = Size(capsuleW, capsuleH),
-        cornerRadius = CornerRadius(capsuleH / 2f)
+        cornerRadius = radius,
+        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.2.dp.toPx())
     )
 
-    // Top hammer slot cutout
-    drawRoundRect(
-        color = Color(0xFF1A1B1D),
-        topLeft = Offset(centerX - 8.dp.toPx(), top + 1.5.dp.toPx()),
-        size = Size(16.dp.toPx(), 3.dp.toPx()),
-        cornerRadius = CornerRadius(1.5.dp.toPx())
-    )
-
-    // 4. Three Status LEDs (Green, Amber, Red)
-    val ledY = railY + 1.dp.toPx()
-    val ledRadius = 3.2.dp.toPx()
-    val ledStartX = left + 18.dp.toPx()
-    val ledSpacing = 10.dp.toPx()
-
-    // Green LED (always active)
-    drawCircle(
-        color = Color(0xFF4ADE80),
-        radius = ledRadius,
-        center = Offset(ledStartX, ledY)
-    )
-    // Amber LED (glows near margin)
-    drawCircle(
-        color = if (isNearMargin) Color(0xFFF59E0B) else Color(0xFF4A3820),
-        radius = ledRadius,
-        center = Offset(ledStartX + ledSpacing, ledY)
-    )
-    // Red LED (glows at margin)
-    drawCircle(
-        color = if (isAtMargin) Color(0xFFEF4444) else Color(0xFF522727),
-        radius = ledRadius,
-        center = Offset(ledStartX + ledSpacing * 2f, ledY)
-    )
+    val screwColor = Color(0xFF9EA4AC)
+    for (sx in listOf(left + 10.dp.toPx(), left + capsuleW - 10.dp.toPx())) {
+        for (sy in listOf(top + 7.dp.toPx(), top + capsuleH - 7.dp.toPx())) {
+            drawCircle(color = screwColor, radius = 1.3.dp.toPx(), center = Offset(sx, sy))
+        }
+    }
 }
