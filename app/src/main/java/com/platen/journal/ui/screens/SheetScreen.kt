@@ -1,40 +1,21 @@
 package com.platen.journal.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.WbSunny
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
@@ -43,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.platen.journal.data.local.CapsuleSkin
 import com.platen.journal.data.local.PaperTheme
-import com.platen.journal.ui.MontserratFontFamily
 import com.platen.journal.ui.typewriter.TypewriterLayoutEngine
 import com.platen.journal.ui.typewriter.TypewriterMachineCanvas
 
@@ -58,11 +38,8 @@ fun SheetScreen(
     lampReach: Float,
     strikeTrigger: Long,
     onTextEdited: (newText: String, cursorCol: Int, maxCols: Int) -> Unit,
-    onToggleTheme: () -> Unit,
-    onLampChanged: (light: Float, spread: Float, reach: Float) -> Unit,
-    onOpenSettings: () -> Unit
+    onLampChanged: (light: Float, spread: Float, reach: Float) -> Unit
 ) {
-    val context = LocalContext.current
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -75,63 +52,10 @@ fun SheetScreen(
         }
     }
 
-    LaunchedEffect(epochDay) {
-        focusRequester.requestFocus()
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF121212))
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .imePadding()
+    // Paper + Typewriter Machine
+    Box(
+        modifier = Modifier.fillMaxSize()
     ) {
-        // Minimal Top Bar: Settings (left), Counter (center), Dark/Light toggle (right)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onOpenSettings) {
-                Icon(
-                    imageVector = Icons.Outlined.Settings,
-                    contentDescription = "Settings",
-                    tint = Color(0xFFA8A39A),
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            Text(
-                text = "${content.length} / 3 000",
-                fontFamily = MontserratFontFamily,
-                fontSize = 12.sp,
-                color = Color(0xFF8C877E),
-                letterSpacing = 0.8.sp
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            IconButton(onClick = onToggleTheme) {
-                Icon(
-                    imageVector = if (paperTheme == PaperTheme.DAY) {
-                        Icons.Outlined.DarkMode
-                    } else {
-                        Icons.Outlined.WbSunny
-                    },
-                    contentDescription = "Toggle Day/Night",
-                    tint = Color(0xFFA8A39A),
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
-
-        // Paper + Typewriter Machine
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .padding(horizontal = 6.dp)
-        ) {
             // Hidden IME bridge driving the typewriter
             BasicTextField(
                 value = tfValue,
@@ -170,23 +94,11 @@ fun SheetScreen(
                 onKnobDraggedToColumn = { targetCol, maxCols ->
                     val layout = TypewriterLayoutEngine.layout(content, tfValue.selection.end, maxCols)
                     val line = layout.lines[layout.cursorLine]
-                    if (targetCol <= line.text.length) {
-                        val newIdx = (line.startIndexInSource + targetCol).coerceIn(0, content.length)
-                        tfValue = tfValue.copy(selection = TextRange(newIdx))
-                    } else {
-                        val padCount = targetCol - line.text.length
-                        val insertPos = (line.startIndexInSource + line.text.length).coerceIn(0, content.length)
-                        val updated = StringBuilder(content).insert(insertPos, " ".repeat(padCount)).toString()
-                        val capped = if (updated.length > 3000) updated.substring(0, 3000) else updated
-                        val newIdx = (insertPos + padCount).coerceIn(0, capped.length)
-                        tfValue = TextFieldValue(capped, TextRange(newIdx))
-                        onTextEdited(capped, targetCol, maxCols)
-                    }
-                    focusRequester.requestFocus()
-                    keyboardController?.show()
+                    val clampedCol = targetCol.coerceIn(0, line.text.length)
+                    val newIdx = (line.startIndexInSource + clampedCol).coerceIn(0, content.length)
+                    tfValue = tfValue.copy(selection = TextRange(newIdx))
                 },
                 modifier = Modifier.fillMaxSize()
             )
-        }
     }
 }

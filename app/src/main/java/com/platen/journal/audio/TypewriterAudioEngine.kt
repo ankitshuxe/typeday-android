@@ -46,7 +46,7 @@ class TypewriterAudioEngine(
     var soundEnabled: Boolean = true
 
     @Volatile
-    var volume: Float = 0.85f
+    var volume: Float = 0.30f
 
     @Volatile
     var hapticsEnabled: Boolean = true

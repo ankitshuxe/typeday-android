@@ -7,7 +7,6 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.platen.journal.data.repository.JournalRepository
-import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 
 /**
@@ -23,7 +22,7 @@ class MonthEndWorker(
 
     override suspend fun doWork(): Result {
         val repo = JournalRepository(applicationContext)
-        repo.archivePastDaysAndCompletedMonths(LocalDate.now())
+        repo.archivePastDaysAndCompletedMonths()
         return Result.success()
     }
 

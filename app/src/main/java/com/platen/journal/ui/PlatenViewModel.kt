@@ -82,11 +82,11 @@ class PlatenViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun checkMidnightRollover() {
-        val currentToday = repo.currentEpochDay()
-        if (currentToday != lastKnownTodayEpochDay) {
-            val wasViewingPreviousToday = _activeEpochDay.value == lastKnownTodayEpochDay
-            lastKnownTodayEpochDay = currentToday
-            viewModelScope.launch {
+        viewModelScope.launch {
+            val currentToday = repo.currentEpochDay()
+            if (currentToday != lastKnownTodayEpochDay) {
+                val wasViewingPreviousToday = _activeEpochDay.value == lastKnownTodayEpochDay
+                lastKnownTodayEpochDay = currentToday
                 val todaySheet = repo.ensureTodaySheet()
                 refreshCompiledMonths()
                 if (wasViewingPreviousToday) {
@@ -203,6 +203,13 @@ class PlatenViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setCapsuleSkin(skin: CapsuleSkin) {
         viewModelScope.launch { prefsRepo.setCapsuleSkin(skin) }
+    }
+
+    fun setDayStartHour(hour: Int) {
+        viewModelScope.launch {
+            prefsRepo.setDayStartHour(hour)
+            checkMidnightRollover()
+        }
     }
 
     fun updateLampSettings(light: Float, spread: Float, reach: Float) {

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import java.io.File
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.YearMonth
 
 class JournalRepository(private val context: Context) {
@@ -19,14 +20,19 @@ class JournalRepository(private val context: Context) {
     private val dao = db.sheetDao()
     private val prefsRepo = PreferencesRepository(context)
 
-    fun currentEpochDay(): Long = LocalDate.now().toEpochDay()
+    suspend fun currentJournalDate(): LocalDate {
+        val dayStartHour = prefsRepo.preferences.first().dayStartHour.coerceIn(0, 5)
+        return LocalDateTime.now().minusHours(dayStartHour.toLong()).toLocalDate()
+    }
+
+    suspend fun currentEpochDay(): Long = currentJournalDate().toEpochDay()
 
     fun observeSheet(epochDay: Long): Flow<SheetEntity?> = dao.observeSheet(epochDay)
 
     fun observeAllSheets(): Flow<List<SheetEntity>> = dao.observeAllSheets()
 
     suspend fun ensureTodaySheet(): SheetEntity {
-        val today = LocalDate.now()
+        val today = currentJournalDate()
         val todayEpoch = today.toEpochDay()
 
         // Archive any previous days' scripts to Documents/TypeDay/ and compile any completed past months
@@ -48,7 +54,8 @@ class JournalRepository(private val context: Context) {
         return fresh
     }
 
-    suspend fun archivePastDaysAndCompletedMonths(today: LocalDate = LocalDate.now()) {
+    suspend fun archivePastDaysAndCompletedMonths(todayOverride: LocalDate? = null) {
+        val today = todayOverride ?: currentJournalDate()
         val todayEpoch = today.toEpochDay()
         val unarchived = dao.getUnarchivedPastSheets(todayEpoch)
         for (past in unarchived) {
