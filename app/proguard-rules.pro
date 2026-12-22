@@ -1,0 +1,2 @@
+-keep class com.platen.journal.data.remote.** { *; }
+-dontwarn io.ktor.**
