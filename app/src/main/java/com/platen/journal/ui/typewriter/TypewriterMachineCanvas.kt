@@ -108,8 +108,6 @@ fun TypewriterMachineCanvas(
             .uppercase(Locale.getDefault())
         dateStr to dayStr
     }
-    val headerDateSizePx = with(density) { 12.sp.toPx() }
-    val headerDaySizePx = with(density) { 10.sp.toPx() }
 
     var isDraggingKnob by remember { mutableStateOf(false) }
     var dragKnobX by remember { mutableFloatStateOf(0f) }
@@ -240,52 +238,45 @@ fun TypewriterMachineCanvas(
                     )
                 }
 
-                // 3.5 Pre-printed Date & Day Stamp at Top-Right of Sheet
-                val headerTopY = 30.dp.toPx()
+                // 3.5 Typewritten Date & Day at Top-Right of Sheet (same size & ink physics as journal text)
+                val baseInk = if (paperTheme == PaperTheme.DAY) {
+                    Color(0xFF1F1D1A)
+                } else {
+                    Color(0xFFEBE5D8)
+                }
+                val headerInk = baseInk.copy(alpha = 0.78f)
+                val headerTopY = 34.dp.toPx()
                 val headerRightX = w - horizontalPaddingPx
-                val headerDateColor = if (paperTheme == PaperTheme.DAY) {
-                    Color(0x993D3831).toArgb()
-                } else {
-                    Color(0x8CE6DFD1).toArgb()
-                }
-                val headerDayColor = if (paperTheme == PaperTheme.DAY) {
-                    Color(0x705E574D).toArgb()
-                } else {
-                    Color(0x66B8B0A2).toArgb()
-                }
-                val datePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    typeface = Typeface.MONOSPACE
-                    textSize = headerDateSizePx
-                    textAlign = Paint.Align.RIGHT
-                    letterSpacing = 0.08f
-                    color = headerDateColor
-                }
-                val dayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    typeface = Typeface.MONOSPACE
-                    textSize = headerDaySizePx
-                    textAlign = Paint.Align.RIGHT
-                    letterSpacing = 0.14f
-                    color = headerDayColor
-                }
-                drawContext.canvas.nativeCanvas.drawText(
-                    dateHeaderText,
-                    headerRightX,
-                    headerTopY,
-                    datePaint
+
+                drawInkedTypewriterLine(
+                    line = dateHeaderText,
+                    lineIndex = -3,
+                    startX = headerRightX - dateHeaderText.length * charAdvance,
+                    baselineY = headerTopY,
+                    charAdvance = charAdvance,
+                    baseInkColor = headerInk,
+                    isNight = paperTheme == PaperTheme.NIGHT,
+                    lightOriginX = animatedCapsuleX,
+                    lightOriginY = railY,
+                    lampLight = lampLight,
+                    textPaint = textPaint,
+                    bleedPaint = bleedPaint
                 )
-                drawContext.canvas.nativeCanvas.drawText(
-                    dayHeaderText,
-                    headerRightX,
-                    headerTopY + 15.dp.toPx(),
-                    dayPaint
+                drawInkedTypewriterLine(
+                    line = dayHeaderText,
+                    lineIndex = -2,
+                    startX = headerRightX - dayHeaderText.length * charAdvance,
+                    baselineY = headerTopY + lineHeightPx * 0.85f,
+                    charAdvance = charAdvance,
+                    baseInkColor = headerInk,
+                    isNight = paperTheme == PaperTheme.NIGHT,
+                    lightOriginX = animatedCapsuleX,
+                    lightOriginY = railY,
+                    lampLight = lampLight,
+                    textPaint = textPaint,
+                    bleedPaint = bleedPaint
                 )
-                val ruleY = headerTopY + 24.dp.toPx()
-                drawLine(
-                    color = if (paperTheme == PaperTheme.DAY) Color(0x243D3831) else Color(0x22E6DFD1),
-                    start = Offset(horizontalPaddingPx, ruleY),
-                    end = Offset(headerRightX, ruleY),
-                    strokeWidth = 0.8.dp.toPx()
-                )
+                val headerBottomY = headerTopY + lineHeightPx * 1.1f
 
                 // 4. Ghosted prompt when sheet is empty
                 if (text.isEmpty()) {
@@ -306,17 +297,10 @@ fun TypewriterMachineCanvas(
                     )
                 }
 
-                // 5. Typed Lines with Image-3 Ink Spilling & Mechanical Uncertainty
-                val baseInk = if (paperTheme == PaperTheme.DAY) {
-                    Color(0xFF1F1D1A)
-                } else {
-                    Color(0xFFEBE5D8)
-                }
-
                 for (lineIndex in docLayout.lines.indices) {
                     val lineOffset = lineIndex - animatedScrollLine
                     val baselineY = activeBaselineY + lineOffset * lineHeightPx
-                    if (baselineY < ruleY + 18.dp.toPx() || baselineY > railY - 8.dp.toPx()) continue
+                    if (baselineY < headerBottomY + 12.dp.toPx() || baselineY > railY - 8.dp.toPx()) continue
 
                     val lineText = docLayout.lines[lineIndex].text
                     drawInkedTypewriterLine(
