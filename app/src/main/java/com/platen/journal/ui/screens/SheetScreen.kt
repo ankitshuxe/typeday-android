@@ -38,12 +38,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.platen.journal.data.local.CapsuleSkin
 import com.platen.journal.data.local.PaperTheme
+import com.platen.journal.ui.MontserratFontFamily
 import com.platen.journal.ui.typewriter.TypewriterLayoutEngine
 import com.platen.journal.ui.typewriter.TypewriterMachineCanvas
 
@@ -105,7 +105,7 @@ fun SheetScreen(
             Spacer(modifier = Modifier.weight(1f))
             Text(
                 text = "${content.length} / 3 000",
-                fontFamily = FontFamily.Monospace,
+                fontFamily = MontserratFontFamily,
                 fontSize = 12.sp,
                 color = Color(0xFF8C877E),
                 letterSpacing = 0.8.sp

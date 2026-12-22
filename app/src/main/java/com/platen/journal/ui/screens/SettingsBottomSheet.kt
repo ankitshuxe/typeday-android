@@ -23,12 +23,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.platen.journal.data.local.CapsuleSkin
 import com.platen.journal.data.local.PaperTheme
 import com.platen.journal.data.local.UserPreferences
+import com.platen.journal.ui.MontserratFontFamily
 import com.platen.journal.ui.typewriter.ShareCardExporter
 import kotlinx.coroutines.launch
 import java.io.File
@@ -62,7 +62,7 @@ fun SettingsBottomSheet(
         ) {
             Text(
                 text = "MACHINE SETTINGS",
-                fontFamily = FontFamily.Monospace,
+                fontFamily = MontserratFontFamily,
                 fontSize = 13.sp,
                 letterSpacing = 1.6.sp,
                 color = Color(0xFF7D766A)
@@ -78,7 +78,7 @@ fun SettingsBottomSheet(
                 Column {
                     Text(
                         text = "SOUND VOLUME",
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = MontserratFontFamily,
                         fontSize = 11.sp,
                         color = Color(0xFF7D766A)
                     )
@@ -106,7 +106,7 @@ fun SettingsBottomSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Default Paper", fontFamily = FontFamily.Monospace, fontSize = 14.sp)
+                Text("Default Paper", fontFamily = MontserratFontFamily, fontSize = 14.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     ChipOption(
                         label = "DAY",
@@ -126,7 +126,7 @@ fun SettingsBottomSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Capsule Skin", fontFamily = FontFamily.Monospace, fontSize = 14.sp)
+                Text("Capsule Skin", fontFamily = MontserratFontFamily, fontSize = 14.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     ChipOption(
                         label = "CREAM",
@@ -145,14 +145,14 @@ fun SettingsBottomSheet(
 
             Text(
                 text = "LOCAL ARCHIVE: Documents/TypeDay (100% OFFLINE)",
-                fontFamily = FontFamily.Monospace,
+                fontFamily = MontserratFontFamily,
                 fontSize = 11.sp,
                 color = Color(0xFF7D766A)
             )
 
             Text(
                 text = "Compile this month's transcripts →",
-                fontFamily = FontFamily.Monospace,
+                fontFamily = MontserratFontFamily,
                 fontSize = 14.sp,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -166,7 +166,7 @@ fun SettingsBottomSheet(
 
             Text(
                 text = "Export all pages as plain text →",
-                fontFamily = FontFamily.Monospace,
+                fontFamily = MontserratFontFamily,
                 fontSize = 14.sp,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -200,7 +200,7 @@ private fun SettingSwitchRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(title, fontFamily = FontFamily.Monospace, fontSize = 14.sp)
+        Text(title, fontFamily = MontserratFontFamily, fontSize = 14.sp)
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
@@ -220,7 +220,7 @@ private fun ChipOption(
 ) {
     Text(
         text = if (selected) "[$label]" else label,
-        fontFamily = FontFamily.Monospace,
+        fontFamily = MontserratFontFamily,
         fontSize = 12.sp,
         color = if (selected) Color(0xFF1F1D1A) else Color(0xFF8C8577),
         modifier = Modifier

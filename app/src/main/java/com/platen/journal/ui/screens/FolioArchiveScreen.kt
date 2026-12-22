@@ -31,12 +31,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.platen.journal.data.archive.CompiledMonth
 import com.platen.journal.data.local.SheetEntity
+import com.platen.journal.ui.MontserratFontFamily
 import com.platen.journal.ui.typewriter.ShareCardExporter
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -70,7 +70,7 @@ fun FolioArchiveScreen(
         ) {
             Text(
                 text = "TYPEDAY",
-                fontFamily = FontFamily.Monospace,
+                fontFamily = MontserratFontFamily,
                 fontSize = 18.sp,
                 letterSpacing = 3.sp,
                 color = Color(0xFF1F1D1A)
@@ -111,7 +111,7 @@ fun FolioArchiveScreen(
                 ) {
                     Text(
                         text = "TODAY",
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = MontserratFontFamily,
                         fontSize = 11.sp,
                         letterSpacing = 1.5.sp,
                         color = Color(0xFF7D766A)
@@ -119,7 +119,7 @@ fun FolioArchiveScreen(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "Continue today's page →",
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = MontserratFontFamily,
                         fontSize = 16.sp,
                         color = Color(0xFF1F1D1A)
                     )
@@ -132,7 +132,7 @@ fun FolioArchiveScreen(
                 item {
                     Text(
                         text = "COMPILED MONTHS",
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = MontserratFontFamily,
                         fontSize = 11.sp,
                         letterSpacing = 1.5.sp,
                         color = Color(0xFF7D766A),
@@ -156,7 +156,7 @@ fun FolioArchiveScreen(
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = item.title,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = MontserratFontFamily,
                             fontSize = 14.sp,
                             color = Color(0xFF1F1D1A),
                             modifier = Modifier.weight(1f)
@@ -181,7 +181,7 @@ fun FolioArchiveScreen(
             item {
                 Text(
                     text = "PAGES",
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = MontserratFontFamily,
                     fontSize = 11.sp,
                     letterSpacing = 1.5.sp,
                     color = Color(0xFF7D766A)
@@ -207,13 +207,13 @@ fun FolioArchiveScreen(
                     ) {
                         Text(
                             text = dateLabel,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = MontserratFontFamily,
                             fontSize = 11.sp,
                             color = Color(0xFF7D766A)
                         )
                         Text(
                             text = "${sheet.content.length} chars",
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = MontserratFontFamily,
                             fontSize = 11.sp,
                             color = Color(0xFF9A9285)
                         )
@@ -221,7 +221,7 @@ fun FolioArchiveScreen(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = preview,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = MontserratFontFamily,
                         fontSize = 14.sp,
                         color = Color(0xFF23211E),
                         maxLines = 2,
