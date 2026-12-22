@@ -5,6 +5,8 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import androidx.core.content.res.ResourcesCompat
+import com.platen.journal.R
 import com.platen.journal.data.local.SheetEntity
 import java.io.File
 import java.io.FileOutputStream
@@ -58,7 +60,7 @@ object MonthlyPdfGenerator {
     ): File {
         val nonEmpty = sheets.filter { it.content.isNotBlank() }
         val doc = PdfDocument()
-        val typeface = Typeface.MONOSPACE
+        val typeface = ResourcesCompat.getFont(context, R.font.typewriter_mono) ?: Typeface.MONOSPACE
 
         val bgPaint = Paint().apply { color = Color.rgb(245, 241, 232) }
         val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

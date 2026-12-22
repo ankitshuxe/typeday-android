@@ -32,9 +32,12 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.res.ResourcesCompat
+import com.platen.journal.R
 import com.platen.journal.data.local.CapsuleSkin
 import com.platen.journal.data.local.PaperTheme
 import java.time.LocalDate
@@ -63,24 +66,29 @@ fun TypewriterMachineCanvas(
     onKnobDraggedToColumn: (targetCol: Int, maxCols: Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val density = LocalDensity.current
     val fontSizePx = with(density) { 18.sp.toPx() }
     val lineHeightPx = with(density) { 29.dp.toPx() }
     val horizontalPaddingPx = with(density) { 28.dp.toPx() }
 
-    val textPaint = remember(fontSizePx) {
+    val typewriterTypeface = remember(context) {
+        ResourcesCompat.getFont(context, R.font.typewriter_mono) ?: Typeface.MONOSPACE
+    }
+
+    val textPaint = remember(fontSizePx, typewriterTypeface) {
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.MONOSPACE
+            typeface = typewriterTypeface
             textSize = fontSizePx
         }
     }
-    val bleedPaint = remember(fontSizePx) {
+    val bleedPaint = remember(fontSizePx, typewriterTypeface) {
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.MONOSPACE
+            typeface = typewriterTypeface
             textSize = fontSizePx
         }
     }
-    val charAdvance = remember(textPaint) { textPaint.measureText("M").coerceAtLeast(10f) }
+    val charAdvance = remember(textPaint) { textPaint.measureText("n").coerceAtLeast(10f) * 1.06f }
 
     // Hammer strike animation (snaps up and springs back)
     val hammerAnim = remember { Animatable(0f) }
@@ -281,7 +289,7 @@ fun TypewriterMachineCanvas(
                 // 4. Ghosted prompt when sheet is empty
                 if (text.isEmpty()) {
                     val promptPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        typeface = Typeface.MONOSPACE
+                        typeface = typewriterTypeface
                         textSize = fontSizePx
                         color = if (paperTheme == PaperTheme.DAY) {
                             Color(0x554A443C).toArgb()
@@ -428,7 +436,10 @@ private fun DrawScope.drawInkedTypewriterLine(
         val dx = (((hash ushr 8) % 5) - 2) / 2f * jitterXMax
         val angleDeg = (((hash ushr 12) % 7) - 3) * 0.22f
 
-        val charX = startX + col * charAdvance + dx
+        val charStr = ch.toString()
+        val glyphW = textPaint.measureText(charStr)
+        val cellCenterOffset = ((charAdvance - glyphW) / 2f).coerceAtLeast(0f)
+        val charX = startX + col * charAdvance + cellCenterOffset + dx
         val charY = baselineY + dy
 
         val spotlightBoost = if (isNight) {
