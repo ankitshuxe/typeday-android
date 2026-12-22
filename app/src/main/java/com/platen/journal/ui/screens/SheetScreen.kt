@@ -1,16 +1,12 @@
 package com.platen.journal.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -24,8 +20,6 @@ import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,7 +47,6 @@ import com.platen.journal.data.local.PaperTheme
 import com.platen.journal.ui.typewriter.ShareCardExporter
 import com.platen.journal.ui.typewriter.TypewriterLayoutEngine
 import com.platen.journal.ui.typewriter.TypewriterMachineCanvas
-import kotlin.math.roundToInt
 
 @Composable
 fun SheetScreen(
@@ -73,7 +66,6 @@ fun SheetScreen(
     val context = LocalContext.current
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
-    var showLampSliders by remember { mutableStateOf(false) }
 
     var tfValue by remember(epochDay) {
         mutableStateOf(TextFieldValue(content, TextRange(content.length)))
@@ -175,116 +167,25 @@ fun SheetScreen(
                 modifier = Modifier.fillMaxSize()
             )
 
-            // Night Lamp Controls (when in Night mode & expanded)
-            androidx.compose.animation.AnimatedVisibility(
-                visible = paperTheme == PaperTheme.NIGHT && showLampSliders,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 52.dp, start = 16.dp, end = 58.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    LampMiniSlider(
-                        label = "LIGHT",
-                        valueText = if (lampLight < 0.4f) "Low" else if (lampLight < 0.75f) "Med" else "High",
-                        value = lampLight,
-                        onValueChange = { onLampChanged(it, lampSpread, lampReach) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    LampMiniSlider(
-                        label = "SPREAD",
-                        valueText = "${(60 + lampSpread * 120).roundToInt()}°",
-                        value = lampSpread,
-                        onValueChange = { onLampChanged(lampLight, it, lampReach) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    LampMiniSlider(
-                        label = "REACH",
-                        valueText = "${(100 + lampReach * 150).roundToInt()}%",
-                        value = lampReach,
-                        onValueChange = { onLampChanged(lampLight, lampSpread, it) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            // Day / Night Lamp Toggle (bottom right of paper)
-            Row(
+            // Day / Night Lamp Toggle (bottom right of paper — simple On/Off)
+            IconButton(
+                onClick = onToggleTheme,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(14.dp)
+                    .size(36.dp)
             ) {
-                if (paperTheme == PaperTheme.NIGHT) {
-                    Text(
-                        text = if (showLampSliders) "HIDE" else "LAMP",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 10.sp,
-                        color = Color(0xFF8E887B),
-                        modifier = Modifier
-                            .clickable { showLampSliders = !showLampSliders }
-                            .padding(horizontal = 8.dp, vertical = 6.dp)
-                    )
-                }
-                IconButton(
-                    onClick = onToggleTheme,
-                    modifier = Modifier.size(34.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.WbSunny,
-                        contentDescription = "Toggle Day/Night Lamp",
-                        tint = if (paperTheme == PaperTheme.DAY) {
-                            Color(0xFF3E3A34)
-                        } else {
-                            Color(0xFFE5D7BC)
-                        },
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Outlined.WbSunny,
+                    contentDescription = "Toggle Day/Night Lamp",
+                    tint = if (paperTheme == PaperTheme.DAY) {
+                        Color(0xFF3E3A34)
+                    } else {
+                        Color(0xFFE5D7BC)
+                    },
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
-    }
-}
-
-@Composable
-private fun LampMiniSlider(
-    label: String,
-    valueText: String,
-    value: Float,
-    onValueChange: (Float) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = label,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 9.sp,
-                color = Color(0xFF9A9386)
-            )
-            Text(
-                text = valueText,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 9.sp,
-                color = Color(0xFFD5CCB8)
-            )
-        }
-        Spacer(modifier = Modifier.height(2.dp))
-        Slider(
-            value = value,
-            onValueChange = onValueChange,
-            valueRange = 0.2f..1f,
-            colors = SliderDefaults.colors(
-                thumbColor = Color(0xFFE8DFCE),
-                activeTrackColor = Color(0xFF8C8577),
-                inactiveTrackColor = Color(0xFF3A3834)
-            ),
-            modifier = Modifier.height(22.dp)
-        )
     }
 }

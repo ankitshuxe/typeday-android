@@ -253,30 +253,59 @@ private fun DrawScope.drawVolumetricSpotlight(
     spread: Float,
     reach: Float
 ) {
-    val beamHeight = canvasSize.height * (0.38f + reach * 0.45f)
-    val halfAngleRad = ((28f + spread * 52f) * PI / 180.0).toFloat()
-    val halfTopWidth = tan(halfAngleRad) * beamHeight
+    val w = canvasSize.width
+    val intensity = (0.75f + light * 0.25f).coerceIn(0.6f, 1.0f)
 
-    val beamPath = Path().apply {
-        moveTo(origin.x - 10.dp.toPx(), origin.y)
-        lineTo(origin.x - halfTopWidth, origin.y - beamHeight)
-        lineTo(origin.x + halfTopWidth, origin.y - beamHeight)
-        lineTo(origin.x + 10.dp.toPx(), origin.y)
-        close()
-    }
-
-    val coreAlpha = (0.16f + light * 0.34f).coerceIn(0.10f, 0.55f)
-    drawPath(
-        path = beamPath,
-        brush = Brush.verticalGradient(
-            colors = listOf(
-                Color.Transparent,
-                Color(0xFFFFE4B5).copy(alpha = coreAlpha * 0.35f),
-                Color(0xFFFFE4B5).copy(alpha = coreAlpha)
+    // 1. Wide soft atmospheric wash — zero hard edges
+    val outerCenter = Offset(origin.x, origin.y - 52.dp.toPx())
+    val outerRadius = w * 1.05f
+    drawCircle(
+        brush = Brush.radialGradient(
+            colorStops = arrayOf(
+                0.0f to Color(0xFFFFE3AD).copy(alpha = 0.26f * intensity),
+                0.35f to Color(0xFFD9A15B).copy(alpha = 0.13f * intensity),
+                0.70f to Color(0xFF8A5F32).copy(alpha = 0.04f * intensity),
+                1.0f to Color.Transparent
             ),
-            startY = origin.y - beamHeight,
-            endY = origin.y
-        )
+            center = outerCenter,
+            radius = outerRadius
+        ),
+        radius = outerRadius,
+        center = outerCenter
+    )
+
+    // 2. Soft upward-reaching warm beam (elliptical radial, no hard edges)
+    val midCenter = Offset(origin.x, origin.y - 84.dp.toPx())
+    val midRadius = w * 0.62f
+    drawCircle(
+        brush = Brush.radialGradient(
+            colorStops = arrayOf(
+                0.0f to Color(0xFFFFF0CF).copy(alpha = 0.22f * intensity),
+                0.45f to Color(0xFFE7B774).copy(alpha = 0.09f * intensity),
+                1.0f to Color.Transparent
+            ),
+            center = midCenter,
+            radius = midRadius
+        ),
+        radius = midRadius,
+        center = midCenter
+    )
+
+    // 3. Bright warm filament core right above the capsule lamp
+    val coreCenter = Offset(origin.x, origin.y - 8.dp.toPx())
+    val coreRadius = 56.dp.toPx()
+    drawCircle(
+        brush = Brush.radialGradient(
+            colorStops = arrayOf(
+                0.0f to Color(0xFFFFF8E8).copy(alpha = 0.52f * intensity),
+                0.45f to Color(0xFFFFE0A6).copy(alpha = 0.20f * intensity),
+                1.0f to Color.Transparent
+            ),
+            center = coreCenter,
+            radius = coreRadius
+        ),
+        radius = coreRadius,
+        center = coreCenter
     )
 }
 
