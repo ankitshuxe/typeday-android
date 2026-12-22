@@ -8,13 +8,18 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -32,15 +37,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.platen.journal.data.local.CapsuleSkin
 import com.platen.journal.data.local.PaperTheme
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.tan
 import kotlin.random.Random
 
 @Composable
 fun TypewriterMachineCanvas(
+    epochDay: Long,
     text: String,
     selectionIndex: Int,
     strikeTrigger: Long,
@@ -50,6 +60,7 @@ fun TypewriterMachineCanvas(
     lampSpread: Float,
     lampReach: Float,
     onPaperTap: () -> Unit,
+    onKnobDraggedToColumn: (targetCol: Int, maxCols: Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
@@ -89,25 +100,70 @@ fun TypewriterMachineCanvas(
         }
     }
 
+    val (dateHeaderText, dayHeaderText) = remember(epochDay) {
+        val date = LocalDate.ofEpochDay(epochDay)
+        val dateStr = date.format(DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.getDefault()))
+            .uppercase(Locale.getDefault())
+        val dayStr = date.format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault()))
+            .uppercase(Locale.getDefault())
+        dateStr to dayStr
+    }
+    val headerDateSizePx = with(density) { 12.sp.toPx() }
+    val headerDaySizePx = with(density) { 10.sp.toPx() }
+
+    var isDraggingKnob by remember { mutableStateOf(false) }
+    var dragKnobX by remember { mutableFloatStateOf(0f) }
+    var lastRailY by remember { mutableFloatStateOf(0f) }
+    var lastCanvasWidth by remember { mutableFloatStateOf(0f) }
+    var lastMaxCols by remember { mutableIntStateOf(30) }
+
     Box(
         modifier = modifier
             .fillMaxSize()
             .pointerInput(Unit) {
                 detectTapGestures { onPaperTap() }
             }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragStart = { startOffset ->
+                        if (abs(startOffset.y - lastRailY) <= 56.dp.toPx()) {
+                            isDraggingKnob = true
+                            dragKnobX = startOffset.x.coerceIn(
+                                horizontalPaddingPx,
+                                (lastCanvasWidth - horizontalPaddingPx).coerceAtLeast(horizontalPaddingPx)
+                            )
+                        }
+                    },
+                    onHorizontalDrag = { change, dragAmount ->
+                        if (isDraggingKnob) {
+                            change.consume()
+                            dragKnobX = (dragKnobX + dragAmount).coerceIn(
+                                horizontalPaddingPx,
+                                (lastCanvasWidth - horizontalPaddingPx).coerceAtLeast(horizontalPaddingPx)
+                            )
+                        }
+                    },
+                    onDragEnd = {
+                        if (isDraggingKnob) {
+                            val targetCol = ((dragKnobX - horizontalPaddingPx) / charAdvance)
+                                .roundToInt()
+                                .coerceIn(0, (lastMaxCols - 1).coerceAtLeast(0))
+                            isDraggingKnob = false
+                            onKnobDraggedToColumn(targetCol, lastMaxCols)
+                        }
+                    },
+                    onDragCancel = {
+                        isDraggingKnob = false
+                    }
+                )
+            }
     ) {
-        // Precompute layout for smooth capsule spring
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            // Empty pass to read size? No, we compute inside Canvas directly,
-            // and animate capsule X via Animatable/state if needed.
-        }
-
-        val capsuleTargetX = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+        val capsuleTargetX = remember { mutableFloatStateOf(0f) }
         val animatedCapsuleX by animateFloatAsState(
-            targetValue = capsuleTargetX.floatValue,
+            targetValue = if (isDraggingKnob) dragKnobX else capsuleTargetX.floatValue,
             animationSpec = spring(
-                dampingRatio = 0.78f,
-                stiffness = 460f
+                dampingRatio = if (isDraggingKnob) 1.0f else 0.78f,
+                stiffness = if (isDraggingKnob) 1800f else 460f
             ),
             label = "capsule_x"
         )
@@ -130,6 +186,9 @@ fun TypewriterMachineCanvas(
             val docLayout = TypewriterLayoutEngine.layout(text, selectionIndex, maxCols)
 
             val railY = h * 0.70f
+            lastRailY = railY
+            lastCanvasWidth = w
+            lastMaxCols = maxCols
             val activeBaselineY = railY - 34.dp.toPx()
 
             capsuleTargetX.floatValue = (horizontalPaddingPx + docLayout.cursorCol * charAdvance)
@@ -181,6 +240,53 @@ fun TypewriterMachineCanvas(
                     )
                 }
 
+                // 3.5 Pre-printed Date & Day Stamp at Top-Right of Sheet
+                val headerTopY = 30.dp.toPx()
+                val headerRightX = w - horizontalPaddingPx
+                val headerDateColor = if (paperTheme == PaperTheme.DAY) {
+                    Color(0x993D3831).toArgb()
+                } else {
+                    Color(0x8CE6DFD1).toArgb()
+                }
+                val headerDayColor = if (paperTheme == PaperTheme.DAY) {
+                    Color(0x705E574D).toArgb()
+                } else {
+                    Color(0x66B8B0A2).toArgb()
+                }
+                val datePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    typeface = Typeface.MONOSPACE
+                    textSize = headerDateSizePx
+                    textAlign = Paint.Align.RIGHT
+                    letterSpacing = 0.08f
+                    color = headerDateColor
+                }
+                val dayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    typeface = Typeface.MONOSPACE
+                    textSize = headerDaySizePx
+                    textAlign = Paint.Align.RIGHT
+                    letterSpacing = 0.14f
+                    color = headerDayColor
+                }
+                drawContext.canvas.nativeCanvas.drawText(
+                    dateHeaderText,
+                    headerRightX,
+                    headerTopY,
+                    datePaint
+                )
+                drawContext.canvas.nativeCanvas.drawText(
+                    dayHeaderText,
+                    headerRightX,
+                    headerTopY + 15.dp.toPx(),
+                    dayPaint
+                )
+                val ruleY = headerTopY + 24.dp.toPx()
+                drawLine(
+                    color = if (paperTheme == PaperTheme.DAY) Color(0x243D3831) else Color(0x22E6DFD1),
+                    start = Offset(horizontalPaddingPx, ruleY),
+                    end = Offset(headerRightX, ruleY),
+                    strokeWidth = 0.8.dp.toPx()
+                )
+
                 // 4. Ghosted prompt when sheet is empty
                 if (text.isEmpty()) {
                     val promptPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -210,7 +316,7 @@ fun TypewriterMachineCanvas(
                 for (lineIndex in docLayout.lines.indices) {
                     val lineOffset = lineIndex - animatedScrollLine
                     val baselineY = activeBaselineY + lineOffset * lineHeightPx
-                    if (baselineY < -lineHeightPx || baselineY > railY - 8.dp.toPx()) continue
+                    if (baselineY < ruleY + 18.dp.toPx() || baselineY > railY - 8.dp.toPx()) continue
 
                     val lineText = docLayout.lines[lineIndex].text
                     drawInkedTypewriterLine(

@@ -152,6 +152,7 @@ fun SheetScreen(
             )
 
             TypewriterMachineCanvas(
+                epochDay = epochDay,
                 text = content,
                 selectionIndex = tfValue.selection.end,
                 strikeTrigger = strikeTrigger,
@@ -161,6 +162,24 @@ fun SheetScreen(
                 lampSpread = lampSpread,
                 lampReach = lampReach,
                 onPaperTap = {
+                    focusRequester.requestFocus()
+                    keyboardController?.show()
+                },
+                onKnobDraggedToColumn = { targetCol, maxCols ->
+                    val layout = TypewriterLayoutEngine.layout(content, tfValue.selection.end, maxCols)
+                    val line = layout.lines[layout.cursorLine]
+                    if (targetCol <= line.text.length) {
+                        val newIdx = (line.startIndexInSource + targetCol).coerceIn(0, content.length)
+                        tfValue = tfValue.copy(selection = TextRange(newIdx))
+                    } else {
+                        val padCount = targetCol - line.text.length
+                        val insertPos = (line.startIndexInSource + line.text.length).coerceIn(0, content.length)
+                        val updated = StringBuilder(content).insert(insertPos, " ".repeat(padCount)).toString()
+                        val capped = if (updated.length > 3000) updated.substring(0, 3000) else updated
+                        val newIdx = (insertPos + padCount).coerceIn(0, capped.length)
+                        tfValue = TextFieldValue(capped, TextRange(newIdx))
+                        onTextEdited(capped, targetCol, maxCols)
+                    }
                     focusRequester.requestFocus()
                     keyboardController?.show()
                 },

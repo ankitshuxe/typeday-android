@@ -122,12 +122,13 @@ class PlatenViewModel(application: Application) : AndroidViewModel(application) 
                 if (cursorCol < maxCols - 6) bellRungForCurrentLine = false
             }
             capped.length > oldText.length -> {
-                val insertedChar = capped.getOrNull(capped.length - 1)
-                if (insertedChar == '\n') {
+                val addedNewline = capped.count { it == '\n' } > oldText.count { it == '\n' }
+                val addedSpace = capped.count { it == ' ' } > oldText.count { it == ' ' }
+                if (addedNewline) {
                     audioEngine.playCarriageReturn()
                     bellRungForCurrentLine = false
                 } else {
-                    audioEngine.playKeyStrike(isSpace = insertedChar == ' ')
+                    audioEngine.playKeyStrike(isSpace = addedSpace)
                     _strikeTrigger.value += 1L
                     if (cursorCol >= maxCols - 5 && !bellRungForCurrentLine) {
                         bellRungForCurrentLine = true
