@@ -3,12 +3,6 @@ package com.platen.journal.data.local
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
-enum class SyncStatus {
-    LOCAL_ONLY,
-    PENDING,
-    SYNCED
-}
-
 enum class PaperTheme {
     DAY,
     NIGHT
@@ -26,6 +20,6 @@ data class SheetEntity(
     val content: String = "",
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
-    val syncStatus: String = SyncStatus.PENDING.name,
+    val archivedToFolder: Boolean = false,
     val themeMode: String = PaperTheme.DAY.name
 )

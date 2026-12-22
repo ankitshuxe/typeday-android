@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.IosShare
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.platen.journal.data.local.CapsuleSkin
 import com.platen.journal.data.local.PaperTheme
-import com.platen.journal.ui.typewriter.ShareCardExporter
 import com.platen.journal.ui.typewriter.TypewriterLayoutEngine
 import com.platen.journal.ui.typewriter.TypewriterMachineCanvas
 
@@ -61,7 +60,7 @@ fun SheetScreen(
     onTextEdited: (newText: String, cursorCol: Int, maxCols: Int) -> Unit,
     onToggleTheme: () -> Unit,
     onLampChanged: (light: Float, spread: Float, reach: Float) -> Unit,
-    onOpenArchive: () -> Unit
+    onOpenSettings: () -> Unit
 ) {
     val context = LocalContext.current
     val focusRequester = remember { FocusRequester() }
@@ -88,18 +87,19 @@ fun SheetScreen(
             .navigationBarsPadding()
             .imePadding()
     ) {
-        // Minimal Top Bar
+        // Minimal Top Bar: Settings (left), Counter (center), Dark/Light toggle (right)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onOpenArchive) {
+            IconButton(onClick = onOpenSettings) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Folio Archive",
-                    tint = Color(0xFFA8A39A)
+                    imageVector = Icons.Outlined.Settings,
+                    contentDescription = "Settings",
+                    tint = Color(0xFFA8A39A),
+                    modifier = Modifier.size(20.dp)
                 )
             }
             Spacer(modifier = Modifier.weight(1f))
@@ -111,12 +111,14 @@ fun SheetScreen(
                 letterSpacing = 0.8.sp
             )
             Spacer(modifier = Modifier.width(6.dp))
-            IconButton(
-                onClick = { ShareCardExporter.sharePlainText(context, epochDay, content) }
-            ) {
+            IconButton(onClick = onToggleTheme) {
                 Icon(
-                    imageVector = Icons.Outlined.IosShare,
-                    contentDescription = "Share sheet",
+                    imageVector = if (paperTheme == PaperTheme.DAY) {
+                        Icons.Outlined.DarkMode
+                    } else {
+                        Icons.Outlined.WbSunny
+                    },
+                    contentDescription = "Toggle Day/Night",
                     tint = Color(0xFFA8A39A),
                     modifier = Modifier.size(20.dp)
                 )
@@ -185,26 +187,6 @@ fun SheetScreen(
                 },
                 modifier = Modifier.fillMaxSize()
             )
-
-            // Day / Night Lamp Toggle (bottom right of paper — simple On/Off)
-            IconButton(
-                onClick = onToggleTheme,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(14.dp)
-                    .size(36.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.WbSunny,
-                    contentDescription = "Toggle Day/Night Lamp",
-                    tint = if (paperTheme == PaperTheme.DAY) {
-                        Color(0xFF3E3A34)
-                    } else {
-                        Color(0xFFE5D7BC)
-                    },
-                    modifier = Modifier.size(20.dp)
-                )
-            }
         }
     }
 }

@@ -23,14 +23,14 @@ object ShareCardExporter {
         context.startActivity(Intent.createChooser(intent, "Share sheet"))
     }
 
-    fun sharePdfFile(context: Context, file: File, title: String) {
+    fun shareTextFile(context: Context, file: File, title: String) {
         val uri = FileProvider.getUriForFile(
             context,
             "${context.packageName}.fileprovider",
             file
         )
         val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "application/pdf"
+            type = "text/plain"
             putExtra(Intent.EXTRA_SUBJECT, "TypeDay · $title")
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -38,18 +38,18 @@ object ShareCardExporter {
         context.startActivity(Intent.createChooser(intent, "Share $title"))
     }
 
-    fun openPdfFile(context: Context, file: File) {
+    fun openTextFile(context: Context, file: File) {
         val uri = FileProvider.getUriForFile(
             context,
             "${context.packageName}.fileprovider",
             file
         )
         val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, "application/pdf")
+            setDataAndType(uri, "text/plain")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         runCatching {
-            context.startActivity(Intent.createChooser(intent, "Open Manuscript"))
+            context.startActivity(Intent.createChooser(intent, "Open Transcript"))
         }
     }
 }

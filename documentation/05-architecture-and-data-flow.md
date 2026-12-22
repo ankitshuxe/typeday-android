@@ -6,34 +6,20 @@ Table: `sheets`
 - `content: String` (max 3,000 characters)
 - `createdAt: Long` (epoch millis)
 - `updatedAt: Long` (epoch millis)
-- `syncStatus: String` (`LOCAL_ONLY`, `PENDING`, `SYNCED`)
+- `archivedToFolder: Boolean` (`false` while active, `true` once exported to the local folder)
 - `themeMode: String` (`DAY`, `NIGHT`)
 
-## 2. Continuous Auto-Save & Midnight Rollover
-- Every keystroke updates `_activeContent` in memory and immediately upserts to Room (`syncStatus = PENDING`).
-- On app launch / `openTodaySheet()`, `ensureTodaySheet()` checks `LocalDate.now().toEpochDay()`:
-  - If today's row exists → loads it immediately.
-  - If it's a new day → inserts a fresh blank row for today and enqueues `SheetSyncWorker` to archive all previous `PENDING` sheets to Supabase.
+## 2. Same-Day Persistence & 12:00 Midnight Rollover
+- Every keystroke updates `_activeContent` in memory and immediately upserts to Room. Closing and reopening the app any number of times during the same day restores the exact text as it was left.
+- On app launch, resume, or at 12:00 midnight (`MidnightRolloverWorker`), `ensureTodaySheet()` checks `LocalDate.now().toEpochDay()`:
+  - If today's row exists → loads it immediately with all prior text intact.
+  - If it's a new day → exports any unarchived previous day's script to the local folder (`Documents/TypeDay/`), marks `archivedToFolder = true`, and inserts a fresh blank row for today.
 
-## 3. Cloud Archive (Supabase)
-- **Offline-First**: App never blocks on network.
-- **Worker**: `SheetSyncWorker` (`WorkManager`, `NetworkType.CONNECTED`, exponential backoff 15m).
-- **Table Schema**:
-```sql
-create table if not exists public.daily_sheets (
-  device_id text not null,
-  date_epoch_day bigint not null,
-  content text not null default '',
-  theme_mode text not null default 'DAY',
-  created_at bigint not null,
-  updated_at bigint not null,
-  primary key (device_id, date_epoch_day)
-);
-```
-- **Configuration**: `SUPABASE_URL` and `SUPABASE_ANON_KEY` read from `local.properties` into `BuildConfig`. If omitted, cloud sync cleanly no-ops and the app runs 100% locally.
+## 3. 100% Offline Local Folder Archive (`Documents/TypeDay/`)
+- **Zero Internet / Zero Cloud**: No `INTERNET` permission, no Supabase, no backend servers, and no accounts.
+- **Easy-to-Navigate Storage**: Completed daily scripts are saved via Android `MediaStore` into `Documents/TypeDay/` (e.g., `2026-11-14.txt`) so the user can find and read them directly in any file manager.
 
-## 4. End-of-Month PDF Compilation & Notification
-- **Scheduler**: `MonthEndWorker` runs periodically every 12 hours via `WorkManager`.
-- **Trigger Condition**: `today.dayOfMonth == currentMonth.lengthOfMonth()`.
-- **Compilation**: `MonthlyPdfGenerator` queries all sheets in `[1st..lastDay]` of `YearMonth`, renders A4 ivory pages (`595 × 842 pt`) with `PdfDocument` using typewriter monospace and per-character ink variance, and saves to `filesDir/manuscripts/YYYY-MM.pdf`.
-- **Notification**: Posts on channel `platen_monthly_manuscript` (*"Your [Month] manuscript is ready"*), deep-linking to the Folio Archive (`open_archive = true`).
+## 4. Automatic End-of-Month Compilation
+- **Scheduler**: `MonthEndWorker` runs locally via `WorkManager` (no network constraints), plus a catch-up check on app launch if the device was powered off at month-end.
+- **Trigger Condition**: `today.dayOfMonth == currentMonth.lengthOfMonth()` — automatically handles **28, 29 (leap year), 30, and 31-day** months.
+- **Compilation**: `MonthlyTranscriptCompiler` gathers all daily scripts in `[1st..lastDay]` of `YearMonth`, compiles them into a single space-saving file named **`Month YYYY`** (e.g., `November 2026.txt`) inside `Documents/TypeDay/` with clear date headers for each day, and removes the individual daily files for that month once compiled.

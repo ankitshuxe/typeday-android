@@ -35,8 +35,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.platen.journal.data.archive.CompiledMonth
 import com.platen.journal.data.local.SheetEntity
-import com.platen.journal.data.manuscript.MonthlyManuscript
 import com.platen.journal.ui.typewriter.ShareCardExporter
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -45,7 +45,7 @@ import java.util.Locale
 @Composable
 fun FolioArchiveScreen(
     sheets: List<SheetEntity>,
-    manuscripts: List<MonthlyManuscript>,
+    compiledMonths: List<CompiledMonth>,
     onOpenToday: () -> Unit,
     onOpenSheet: (Long) -> Unit,
     onOpenSettings: () -> Unit
@@ -127,11 +127,11 @@ fun FolioArchiveScreen(
                 HorizontalDivider(color = Color(0xFFE5E0D5))
             }
 
-            // Monthly Manuscripts (compiled PDFs)
-            if (manuscripts.isNotEmpty()) {
+            // Compiled Monthly Transcripts
+            if (compiledMonths.isNotEmpty()) {
                 item {
                     Text(
-                        text = "MONTHLY MANUSCRIPTS",
+                        text = "COMPILED MONTHS",
                         fontFamily = FontFamily.Monospace,
                         fontSize = 11.sp,
                         letterSpacing = 1.5.sp,
@@ -139,11 +139,11 @@ fun FolioArchiveScreen(
                         modifier = Modifier.padding(top = 4.dp)
                     )
                 }
-                items(manuscripts, key = { it.yearMonth.toString() }) { item ->
+                items(compiledMonths, key = { it.yearMonth.toString() }) { item ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { ShareCardExporter.openPdfFile(context, item.file) }
+                            .clickable { ShareCardExporter.openTextFile(context, item.file) }
                             .padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -162,12 +162,12 @@ fun FolioArchiveScreen(
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(
-                            onClick = { ShareCardExporter.sharePdfFile(context, item.file, item.title) },
+                            onClick = { ShareCardExporter.shareTextFile(context, item.file, item.title) },
                             modifier = Modifier.size(32.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.IosShare,
-                                contentDescription = "Share PDF",
+                                contentDescription = "Share compiled transcript",
                                 tint = Color(0xFF7A7368),
                                 modifier = Modifier.size(17.dp)
                             )

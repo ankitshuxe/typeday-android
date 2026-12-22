@@ -1,14 +1,12 @@
 package com.platen.journal.data.repository
 
 import android.content.Context
+import com.platen.journal.data.archive.CompiledMonth
+import com.platen.journal.data.archive.LocalTranscriptArchive
 import com.platen.journal.data.local.PaperTheme
 import com.platen.journal.data.local.PlatenDatabase
 import com.platen.journal.data.local.PreferencesRepository
 import com.platen.journal.data.local.SheetEntity
-import com.platen.journal.data.local.SyncStatus
-import com.platen.journal.data.manuscript.MonthlyManuscript
-import com.platen.journal.data.manuscript.MonthlyPdfGenerator
-import com.platen.journal.data.sync.SheetSyncWorker
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import java.io.File
@@ -28,23 +26,59 @@ class JournalRepository(private val context: Context) {
     fun observeAllSheets(): Flow<List<SheetEntity>> = dao.observeAllSheets()
 
     suspend fun ensureTodaySheet(): SheetEntity {
-        val today = currentEpochDay()
-        val existing = dao.getSheet(today)
+        val today = LocalDate.now()
+        val todayEpoch = today.toEpochDay()
+
+        // Archive any previous days' scripts to Documents/TypeDay/ and compile any completed past months
+        archivePastDaysAndCompletedMonths(today)
+
+        val existing = dao.getSheet(todayEpoch)
         if (existing != null) return existing
 
         val defaultTheme = prefsRepo.preferences.first().defaultTheme
         val fresh = SheetEntity(
-            dateEpochDay = today,
+            dateEpochDay = todayEpoch,
             content = "",
             createdAt = System.currentTimeMillis(),
             updatedAt = System.currentTimeMillis(),
-            syncStatus = SyncStatus.PENDING.name,
+            archivedToFolder = false,
             themeMode = defaultTheme.name
         )
         dao.upsert(fresh)
-        // A new day rolled over — trigger background cloud archive for previous pending sheets
-        SheetSyncWorker.enqueue(context)
         return fresh
+    }
+
+    suspend fun archivePastDaysAndCompletedMonths(today: LocalDate = LocalDate.now()) {
+        val todayEpoch = today.toEpochDay()
+        val unarchived = dao.getUnarchivedPastSheets(todayEpoch)
+        for (past in unarchived) {
+            LocalTranscriptArchive.saveDailyTranscript(context, past)
+            dao.markArchivedToFolder(past.dateEpochDay)
+        }
+
+        // Catch-up: compile any past months that have non-blank sheets and haven't been compiled yet
+        val currentMonth = YearMonth.from(today)
+        val allSheets = dao.getAllSheetsSnapshot()
+        val pastMonthsWithContent = allSheets
+            .filter { it.content.isNotBlank() }
+            .map { YearMonth.from(LocalDate.ofEpochDay(it.dateEpochDay)) }
+            .filter { it.isBefore(currentMonth) }
+            .distinct()
+
+        for (ym in pastMonthsWithContent) {
+            if (!LocalTranscriptArchive.hasCompiledMonth(context, ym)) {
+                val monthSheets = dao.getSheetsInRange(ym.atDay(1).toEpochDay(), ym.atEndOfMonth().toEpochDay())
+                LocalTranscriptArchive.compileMonth(context, ym, monthSheets)
+            }
+        }
+
+        // On the last day of the month (28, 29, 30, or 31), compile the current month automatically
+        if (today.dayOfMonth == currentMonth.lengthOfMonth() && !LocalTranscriptArchive.hasCompiledMonth(context, currentMonth)) {
+            val monthSheets = dao.getSheetsInRange(currentMonth.atDay(1).toEpochDay(), currentMonth.atEndOfMonth().toEpochDay())
+            if (monthSheets.any { it.content.isNotBlank() }) {
+                LocalTranscriptArchive.compileMonth(context, currentMonth, monthSheets)
+            }
+        }
     }
 
     suspend fun saveSheetContent(epochDay: Long, content: String) {
@@ -53,13 +87,13 @@ class JournalRepository(private val context: Context) {
         val updated = existing?.copy(
             content = content,
             updatedAt = now,
-            syncStatus = SyncStatus.PENDING.name
+            archivedToFolder = false
         ) ?: SheetEntity(
             dateEpochDay = epochDay,
             content = content,
             createdAt = now,
             updatedAt = now,
-            syncStatus = SyncStatus.PENDING.name,
+            archivedToFolder = false,
             themeMode = PaperTheme.DAY.name
         )
         dao.upsert(updated)
@@ -70,13 +104,13 @@ class JournalRepository(private val context: Context) {
         dao.upsert(existing.copy(themeMode = theme.name, updatedAt = System.currentTimeMillis()))
     }
 
-    suspend fun compileCurrentMonthPdf(): File {
+    suspend fun compileCurrentMonthTranscripts(): File {
         val ym = YearMonth.now()
         val sheets = dao.getSheetsInRange(ym.atDay(1).toEpochDay(), ym.atEndOfMonth().toEpochDay())
-        return MonthlyPdfGenerator.generateForMonth(context, ym, sheets)
+        return LocalTranscriptArchive.compileMonth(context, ym, sheets)
     }
 
-    fun listMonthlyManuscripts(): List<MonthlyManuscript> = MonthlyPdfGenerator.listManuscripts(context)
+    fun listCompiledMonths(): List<CompiledMonth> = LocalTranscriptArchive.listCompiledMonths(context)
 
     suspend fun exportAllAsPlainText(): String {
         val sheets = dao.getAllSheetsSnapshot()

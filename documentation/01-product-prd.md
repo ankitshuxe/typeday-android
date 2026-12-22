@@ -1,9 +1,9 @@
 # 01 — Product Requirements Document (PRD): TypeDay
 
 ## 1. Vision & Philosophy
-**TypeDay** is an ultra-minimal, offline-first daily journaling app for Android built around one unforgettable centerpiece: a **mechanically authentic, tactile typewriter**.
+**TypeDay** is an ultra-minimal, **100% offline** daily journaling app for Android built around one unforgettable centerpiece: a **mechanically authentic, tactile typewriter**.
 
-Everything outside the writing experience is stripped away. No accounts, no social feeds, no mood trackers, no streaks, no AI assistants, no clutter. You open the app, today's sheet is waiting for you, and you write with the weight, rhythm, and sound of a real mechanical machine.
+Everything outside the writing experience is stripped away. **No home screen, no authentication, no splash screen, no profile, no onboarding, no cloud, and no internet required.** You open the app, today's script is waiting for you, and you write with the weight, rhythm, and sound of a real mechanical machine.
 
 ---
 
@@ -11,7 +11,7 @@ Everything outside the writing experience is stripped away. No accounts, no soci
 - **Day Mode (Warm Ivory)**: Soft cream paper (`#F5F1E8`) with subtle organic fiber flecks, curved top corners, and a Cream Ceramic print-head capsule resting on a brushed steel rail.
 - **Night Mode (Desk Lamp)**: Matte charcoal paper (`#1A1A19`) with a Matte Olive capsule casting an interactive **warm volumetric spotlight** (`LIGHT`, `SPREAD`, `REACH` sliders) onto the active lines.
 - **Typography (Image 3 Aesthetic)**: Monospace typewriter typography paired with a custom per-character renderer simulating **ink spilling into paper fibers** (ink-bleed halos on heavier strikes), **ink density variance** (`0.68–1.0` alpha), and **mechanical uncertainty** (sub-pixel jitter & micro-tilt).
-- **Minimal Chrome**: Top bar with only `←` (Folio Archive), `0 / 3 000` monospace counter, and `Share`. Zero bottom nav bars or floating action buttons.
+- **Minimal Chrome**: Top bar with only Settings gear (left), `0 / 3 000` monospace counter (center), and Dark/Light theme toggle (right). Zero bottom nav bars, dashboards, or floating action buttons.
 
 ---
 
@@ -29,26 +29,26 @@ Everything outside the writing experience is stripped away. No accounts, no soci
 
 ---
 
-## 4. Daily Sheet Lifecycle & Cloud Sync
-1. **Instant Launch to Today's Sheet**: Opening **TypeDay** any time of day lands directly on today's active sheet with everything written earlier that day intact.
-2. **Continuous Local Auto-Save**: Every keystroke persists locally in real time (Room/SQLite)—zero "Save" button, zero drafts.
-3. **Midnight Rollover**: When a new calendar day begins, a fresh blank sheet rolls in automatically, and yesterday's completed sheet is sealed into the archive.
-4. **Silent Cloud Archive (Supabase)**: Completed daily sheets sync silently in the background to Supabase Postgres via `WorkManager` (offline-first with exponential backoff retry).
-5. **End-of-Month Manuscript Notification**: On the last day of every month, a scheduled notification alerts the user (*"Your [Month] manuscript is ready"*), compiling that month's daily sheets into a typewriter-styled **PDF booklet**.
+## 4. Daily Script Lifecycle & Local File Archiving
+1. **Direct Launch to Today's Script**: Opening **TypeDay** skips any splash, onboarding, login, or home screen and lands directly on today's active script.
+2. **Same-Day Persistence**: Closing and reopening the app any number of times during the same day restores the exact text as it was left. Every keystroke is auto-saved locally in real time—zero "Save" button, zero drafts.
+3. **12:00 Midnight Rollover & Local Folder Save**: At midnight (12:00 AM, when the calendar date changes), the app marks the transition to the new day, opens a fresh blank script for today, and saves the previous day's completed script locally as a readable transcript file in an easy-to-find, easy-to-navigate device folder (e.g., `Documents/TypeDay/`).
+4. **Automatic End-of-Month Compilation**: On the last day of every month (automatically accounting for 28, 29, 30, or 31 days), the app compiles that month's daily transcript files into a **single consolidated file** named after the month and year (e.g., `November 2026`) to save storage space and keep the folder clean.
+5. **100% Offline Operation**: No internet permission, no cloud backend, and no external sync. Everything—typing, persistence, midnight rollover, and monthly compilation—runs entirely on-device.
 
 ---
 
-## 5. Minimal Surface Map (3 Surfaces Total)
-1. **Today's Typewriter Sheet** *(Default Launch Screen)*: Full-screen writing canvas, `0 / 3 000` counter, Day/Night lamp toggle, and Share.
-2. **Folio Archive**: Quiet date-ordered list of past daily sheets + compiled Monthly Manuscripts (PDFs).
-3. **Settings Bottom Sheet**: Sound on/off + volume, mechanical haptics on/off, default paper theme, capsule skin, cloud sync status, and manual PDF compile / plain-text export.
+## 5. Minimal Surface Map (2 Surfaces Total)
+1. **Today's Typewriter Script** *(Only Screen)*: Full-screen writing canvas, Settings gear (left), `0 / 3 000` counter, and Dark/Light toggle (right).
+2. **Settings Bottom Sheet**: Sound on/off + volume, mechanical haptics on/off, default paper theme, capsule skin, and manual monthly compile / plain-text export.
 
 ---
 
 ## 6. Non-Goals
-- No user-facing folders, tags, categories, or rich-text formatting.
-- No streaks, badges, reminders, or gamification.
-- No social feeds or public sharing.
+- **No home screen, splash screen, onboarding, login/authentication, or user profile.**
+- **No internet, cloud sync, or backend servers** (no Supabase, no accounts, no network dependencies).
+- No user-facing folders, tags, categories, or rich-text formatting inside the app.
+- No streaks, badges, reminders, social feeds, AI assistants, or gamification.
 
 ---
 
@@ -60,10 +60,10 @@ Everything outside the writing experience is stripped away. No accounts, no soci
 | **Design System** | Material 3 (minimal sheets & icons) | Bottom sheet, sliders, and system icons |
 | **Audio Engine** | `android.media.SoundPool` + PCM WAV Synth | Zero-latency polyphonic (`12` streams) mechanical sound playback |
 | **Haptics** | Android `Vibrator` / `VibrationEffect` | Synchronized tactile feedback (`EFFECT_TICK`, `EFFECT_CLICK`, `EFFECT_HEAVY_CLICK`) |
-| **Local Database** | Room (SQLite) + KSP | Offline-first storage of daily sheets (`sheets` table) |
-| **Preferences** | Jetpack DataStore (Preferences) | Sound, haptics, theme, capsule skin, Night Lamp sliders, device UUID |
-| **Cloud Backend** | Supabase (`postgrest-kt`) + Ktor | Silent background archive sync (`daily_sheets` table) |
-| **Background Jobs** | `WorkManager` | Network-constrained cloud sync (`SheetSyncWorker`) & month-end check (`MonthEndWorker`) |
-| **PDF & Notifications** | `android.graphics.pdf.PdfDocument` + `NotificationCompat` + `FileProvider` | Monthly typewriter-styled PDF booklet compilation & notifications |
+| **Local Database** | Room (SQLite) + KSP | Offline storage of active and recent daily scripts (`sheets` table) |
+| **Local File Archive** | Android `MediaStore` / `Documents/TypeDay` | Saves daily transcripts and compiled monthly files (e.g., `November 2026`) to an easy-to-navigate local folder |
+| **Preferences** | Jetpack DataStore (Preferences) | Sound, haptics, theme, capsule skin, Night Lamp sliders |
+| **Background Jobs** | `WorkManager` (local only, no network) | Scheduled midnight rollover check & end-of-month compilation (`MonthEndWorker`) |
+| **Monthly Compilation** | Local File Compiler (`November 2026`) | Combines daily transcripts on the last day of each month (28/29/30/31) into one space-saving file |
 | **Keyboard (IME)** | `BasicTextField` IME Bridge | Native Android keyboard input driving the custom typewriter canvas |
 | **SDK Targets** | Min SDK 26 (Android 8.0) / Target SDK 35 | Modern Android compatibility |

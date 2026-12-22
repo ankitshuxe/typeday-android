@@ -4,12 +4,10 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
-import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import java.util.UUID
 
 private val Context.dataStore by preferencesDataStore(name = "platen_prefs")
 
@@ -21,9 +19,7 @@ data class UserPreferences(
     val capsuleSkin: CapsuleSkin = CapsuleSkin.CREAM_CERAMIC,
     val lampLight: Float = 0.55f,
     val lampSpread: Float = 0.58f,
-    val lampReach: Float = 0.72f,
-    val deviceId: String = "",
-    val lastSyncEpochMillis: Long = 0L
+    val lampReach: Float = 0.72f
 )
 
 class PreferencesRepository(private val context: Context) {
@@ -37,8 +33,6 @@ class PreferencesRepository(private val context: Context) {
         val LAMP_LIGHT = floatPreferencesKey("lamp_light")
         val LAMP_SPREAD = floatPreferencesKey("lamp_spread")
         val LAMP_REACH = floatPreferencesKey("lamp_reach")
-        val DEVICE_ID = stringPreferencesKey("device_id")
-        val LAST_SYNC = longPreferencesKey("last_sync")
     }
 
     val preferences: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -54,25 +48,8 @@ class PreferencesRepository(private val context: Context) {
             } ?: CapsuleSkin.CREAM_CERAMIC,
             lampLight = prefs[Keys.LAMP_LIGHT] ?: 0.55f,
             lampSpread = prefs[Keys.LAMP_SPREAD] ?: 0.58f,
-            lampReach = prefs[Keys.LAMP_REACH] ?: 0.72f,
-            deviceId = prefs[Keys.DEVICE_ID] ?: "",
-            lastSyncEpochMillis = prefs[Keys.LAST_SYNC] ?: 0L
+            lampReach = prefs[Keys.LAMP_REACH] ?: 0.72f
         )
-    }
-
-    suspend fun ensureDeviceId(): String {
-        var existing = ""
-        context.dataStore.edit { prefs ->
-            val current = prefs[Keys.DEVICE_ID]
-            if (current.isNullOrBlank()) {
-                val created = UUID.randomUUID().toString()
-                prefs[Keys.DEVICE_ID] = created
-                existing = created
-            } else {
-                existing = current
-            }
-        }
-        return existing
     }
 
     suspend fun setSoundEnabled(enabled: Boolean) {
@@ -101,9 +78,5 @@ class PreferencesRepository(private val context: Context) {
             it[Keys.LAMP_SPREAD] = spread.coerceIn(0.2f, 1f)
             it[Keys.LAMP_REACH] = reach.coerceIn(0.2f, 1f)
         }
-    }
-
-    suspend fun setLastSync(epochMillis: Long) {
-        context.dataStore.edit { it[Keys.LAST_SYNC] = epochMillis }
     }
 }

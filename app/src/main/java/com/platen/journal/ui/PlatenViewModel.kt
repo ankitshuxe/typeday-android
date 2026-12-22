@@ -4,21 +4,21 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.platen.journal.audio.TypewriterAudioEngine
+import com.platen.journal.data.archive.CompiledMonth
 import com.platen.journal.data.local.CapsuleSkin
 import com.platen.journal.data.local.PaperTheme
 import com.platen.journal.data.local.PreferencesRepository
 import com.platen.journal.data.local.SheetEntity
 import com.platen.journal.data.local.UserPreferences
-import com.platen.journal.data.manuscript.MonthlyManuscript
-import com.platen.journal.data.remote.SupabaseSyncManager
 import com.platen.journal.data.repository.JournalRepository
-import com.platen.journal.data.sync.SheetSyncWorker
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.File
 import java.time.LocalDate
@@ -27,7 +27,6 @@ class PlatenViewModel(application: Application) : AndroidViewModel(application) 
 
     private val repo = JournalRepository(application)
     private val prefsRepo = PreferencesRepository(application)
-    private val syncManager = SupabaseSyncManager()
     val audioEngine = TypewriterAudioEngine(application, viewModelScope)
 
     val preferences: StateFlow<UserPreferences> = prefsRepo.preferences.stateIn(
@@ -54,11 +53,10 @@ class PlatenViewModel(application: Application) : AndroidViewModel(application) 
     private val _strikeTrigger = MutableStateFlow(0L)
     val strikeTrigger: StateFlow<Long> = _strikeTrigger.asStateFlow()
 
-    private val _manuscripts = MutableStateFlow<List<MonthlyManuscript>>(emptyList())
-    val manuscripts: StateFlow<List<MonthlyManuscript>> = _manuscripts.asStateFlow()
+    private val _compiledMonths = MutableStateFlow<List<CompiledMonth>>(emptyList())
+    val compiledMonths: StateFlow<List<CompiledMonth>> = _compiledMonths.asStateFlow()
 
-    val isSupabaseConfigured: Boolean get() = syncManager.isConfigured
-
+    private var lastKnownTodayEpochDay: Long = LocalDate.now().toEpochDay()
     private var bellRungForCurrentLine = false
 
     init {
@@ -70,16 +68,47 @@ class PlatenViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
         openTodaySheet()
-        refreshManuscripts()
+        refreshCompiledMonths()
+        startMidnightWatcher()
+    }
+
+    private fun startMidnightWatcher() {
+        viewModelScope.launch {
+            while (isActive) {
+                delay(30_000L)
+                checkMidnightRollover()
+            }
+        }
+    }
+
+    fun checkMidnightRollover() {
+        val currentToday = repo.currentEpochDay()
+        if (currentToday != lastKnownTodayEpochDay) {
+            val wasViewingPreviousToday = _activeEpochDay.value == lastKnownTodayEpochDay
+            lastKnownTodayEpochDay = currentToday
+            viewModelScope.launch {
+                val todaySheet = repo.ensureTodaySheet()
+                refreshCompiledMonths()
+                if (wasViewingPreviousToday) {
+                    _activeEpochDay.value = todaySheet.dateEpochDay
+                    _activeContent.value = todaySheet.content
+                    _activeTheme.value = runCatching { PaperTheme.valueOf(todaySheet.themeMode) }
+                        .getOrDefault(preferences.value.defaultTheme)
+                    audioEngine.playPaperLoad()
+                }
+            }
+        }
     }
 
     fun openTodaySheet() {
         viewModelScope.launch {
+            lastKnownTodayEpochDay = repo.currentEpochDay()
             val today = repo.ensureTodaySheet()
             _activeEpochDay.value = today.dateEpochDay
             _activeContent.value = today.content
             _activeTheme.value = runCatching { PaperTheme.valueOf(today.themeMode) }
                 .getOrDefault(preferences.value.defaultTheme)
+            refreshCompiledMonths()
             audioEngine.playPaperLoad()
         }
     }
@@ -180,22 +209,18 @@ class PlatenViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch { prefsRepo.setLampSettings(light, spread, reach) }
     }
 
-    fun refreshManuscripts() {
+    fun refreshCompiledMonths() {
         viewModelScope.launch {
-            _manuscripts.value = repo.listMonthlyManuscripts()
+            _compiledMonths.value = repo.listCompiledMonths()
         }
     }
 
     fun compileCurrentMonthNow(onReady: (File) -> Unit) {
         viewModelScope.launch {
-            val file = repo.compileCurrentMonthPdf()
-            refreshManuscripts()
+            val file = repo.compileCurrentMonthTranscripts()
+            refreshCompiledMonths()
             onReady(file)
         }
-    }
-
-    fun triggerSyncNow() {
-        SheetSyncWorker.enqueue(getApplication())
     }
 
     suspend fun exportAllPlainText(): String = repo.exportAllAsPlainText()

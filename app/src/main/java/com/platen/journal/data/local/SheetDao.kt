@@ -21,8 +21,8 @@ interface SheetDao {
     @Query("SELECT * FROM sheets WHERE dateEpochDay BETWEEN :startEpochDay AND :endEpochDay ORDER BY dateEpochDay ASC")
     suspend fun getSheetsInRange(startEpochDay: Long, endEpochDay: Long): List<SheetEntity>
 
-    @Query("SELECT * FROM sheets WHERE syncStatus != 'SYNCED' AND dateEpochDay < :todayEpochDay")
-    suspend fun getPendingArchiveSheets(todayEpochDay: Long): List<SheetEntity>
+    @Query("SELECT * FROM sheets WHERE archivedToFolder = 0 AND dateEpochDay < :todayEpochDay ORDER BY dateEpochDay ASC")
+    suspend fun getUnarchivedPastSheets(todayEpochDay: Long): List<SheetEntity>
 
     @Query("SELECT * FROM sheets ORDER BY dateEpochDay DESC")
     suspend fun getAllSheetsSnapshot(): List<SheetEntity>
@@ -30,6 +30,6 @@ interface SheetDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(sheet: SheetEntity)
 
-    @Query("UPDATE sheets SET syncStatus = :status WHERE dateEpochDay = :epochDay")
-    suspend fun updateSyncStatus(epochDay: Long, status: String)
+    @Query("UPDATE sheets SET archivedToFolder = 1 WHERE dateEpochDay = :epochDay")
+    suspend fun markArchivedToFolder(epochDay: Long)
 }

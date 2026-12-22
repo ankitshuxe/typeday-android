@@ -37,16 +37,14 @@ import java.io.File
 @Composable
 fun SettingsBottomSheet(
     preferences: UserPreferences,
-    isSupabaseConfigured: Boolean,
     onDismiss: () -> Unit,
     onSoundEnabled: (Boolean) -> Unit,
     onSoundVolume: (Float) -> Unit,
     onHapticsEnabled: (Boolean) -> Unit,
     onDefaultTheme: (PaperTheme) -> Unit,
     onCapsuleSkin: (CapsuleSkin) -> Unit,
-    onCompileMonthPdf: ((File) -> Unit) -> Unit,
-    onExportAllText: suspend () -> String,
-    onSyncNow: () -> Unit
+    onCompileMonthTranscripts: ((File) -> Unit) -> Unit,
+    onExportAllText: suspend () -> String
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -146,22 +144,21 @@ fun SettingsBottomSheet(
             HorizontalDivider(color = Color(0xFFE2DDD1))
 
             Text(
-                text = if (isSupabaseConfigured) "CLOUD ARCHIVE: SUPABASE READY" else "CLOUD ARCHIVE: LOCAL ONLY (ADD KEYS IN local.properties)",
+                text = "LOCAL ARCHIVE: Documents/TypeDay (100% OFFLINE)",
                 fontFamily = FontFamily.Monospace,
                 fontSize = 11.sp,
-                color = Color(0xFF7D766A),
-                modifier = Modifier.clickable { if (isSupabaseConfigured) onSyncNow() }
+                color = Color(0xFF7D766A)
             )
 
             Text(
-                text = "Compile this month's PDF manuscript →",
+                text = "Compile this month's transcripts →",
                 fontFamily = FontFamily.Monospace,
                 fontSize = 14.sp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable {
-                        onCompileMonthPdf { pdf ->
-                            ShareCardExporter.openPdfFile(context, pdf)
+                        onCompileMonthTranscripts { file ->
+                            ShareCardExporter.openTextFile(context, file)
                         }
                     }
                     .padding(vertical = 4.dp)
