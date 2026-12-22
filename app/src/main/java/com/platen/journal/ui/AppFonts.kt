@@ -6,7 +6,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.platen.journal.R
 
 val MontserratFontFamily = FontFamily(
-    Font(R.font.montserrat, FontWeight.Normal),
-    Font(R.font.montserrat, FontWeight.Medium),
-    Font(R.font.montserrat, FontWeight.SemiBold)
+    Font(R.font.montserrat_regular, FontWeight.Normal),
+    Font(R.font.montserrat_medium, FontWeight.Medium),
+    Font(R.font.montserrat_semibold, FontWeight.SemiBold)
 )
