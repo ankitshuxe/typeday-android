@@ -1,2 +1,2 @@
--keep class com.platen.journal.data.remote.** { *; }
+-keep class com.typeday.journal.data.remote.** { *; }
 -dontwarn io.ktor.**
