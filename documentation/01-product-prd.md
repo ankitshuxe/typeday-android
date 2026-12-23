@@ -18,14 +18,14 @@ Everything outside the writing experience is stripped away. **No home screen, no
 ## 3. Typewriter Mechanics, Sound & Haptics
 - **Spring-Damped Capsule & Steel Rail**: Print-head capsule glides smoothly along the rail to follow the active cursor column, with 3 status LEDs (Green = ready, Amber = near margin, Red = margin reached).
 - **T-Shaped Striker Hammer**: Snaps upward from the capsule slot on every keystroke (`22ms` strike, high-stiffness spring return).
-- **Platen Scroll & Margin Bell**: Enter triggers a smooth upward paper feed and damped carriage return; approaching the right margin rings a brass margin bell and wraps words cleanly.
+- **TypeDay Scroll & Margin Bell**: Enter triggers a smooth upward paper feed and damped carriage return; approaching the right margin rings a brass margin bell and wraps words cleanly.
 - **Real Sound & Haptics (`SoundPool` + `VibrationEffect`)**:
   - **Letter / Number Key**: 6 randomized mechanical typebar strike samples (`0.96x–1.04x` pitch, `0.88x–1.00x` gain) + `EFFECT_TICK`.
   - **Spacebar**: Deeper hollow bar thud + `EFFECT_CLICK`.
   - **Backspace**: Double-click escapement ratchet + `EFFECT_TICK`.
   - **Margin Bell**: Crisp brass bell chime (`2480Hz` + overtones) + double-tap pulse.
-  - **Carriage Return**: Rail zip + platen ratchet ticks + heavy stop clunk + `EFFECT_HEAVY_CLICK`.
-  - **Paper Load**: Paper-feed friction whoosh + platen lock click.
+  - **Carriage Return**: Rail zip + typeday ratchet ticks + heavy stop clunk + `EFFECT_HEAVY_CLICK`.
+  - **Paper Load**: Paper-feed friction whoosh + typeday lock click.
 
 ---
 

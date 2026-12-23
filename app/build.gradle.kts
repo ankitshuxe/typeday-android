@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.platen.journal"
+    namespace = "com.typeday.journal"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.platen.journal"
+        applicationId = "com.typeday.journal"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
@@ -61,5 +61,6 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
 
+    testImplementation("junit:junit:4.13.2")
     debugImplementation(libs.androidx.ui.tooling)
 }

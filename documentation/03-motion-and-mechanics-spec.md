@@ -5,7 +5,7 @@
 - **Spring Spec**: `spring(dampingRatio = 0.78f, stiffness = 460f)`.
   - Produces crisp key-by-key stepping while giving a satisfying damped zip-and-settle when returning to column 0 on Enter.
 
-## 2. Platen Vertical Paper Scroll
+## 2. TypeDay Vertical Paper Scroll
 - **Active Baseline**: Fixed at `railY - 34.dp` so the user's eyes stay anchored right above the striker hammer.
 - **Line Advance**: On Enter or automatic word wrap, `cursorLine` increments and all lines translate upward smoothly using `spring(dampingRatio = 0.85f, stiffness = 320f)`.
 

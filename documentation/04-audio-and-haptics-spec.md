@@ -13,8 +13,8 @@
 | **Spacebar** | 1 sample (`spacebar`) | 85ms: deeper hollow bar thud (`135Hz`) + spring overtone (`420Hz`) + low-pass noise | Pitch `0.96x–1.04x` + gain `0.88x–1.00x` |
 | **Backspace** | 1 sample (`backspace`) | 75ms: crisp double-click escapement ratchet (`0ms` and `22ms` impulses) + metallic ring (`2400Hz`) | Pitch `0.97x–1.03x` |
 | **Margin Bell** | 1 sample (`margin_bell`) | 550ms: brass bell fundamental (`2480Hz`) + inharmonic partials (`4970Hz`, `6680Hz`) with long exponential decay | Fixed pitch (`1.0x`), priority `2` |
-| **Carriage Return** | 1 sample (`carriage_return`) | 280ms: rail friction zip + 3 platen ratchet ticks (`15ms, 45ms, 75ms`) + heavy stop clunk (`145Hz` at `160ms`) | Fixed pitch (`1.0x`), priority `2` |
-| **Paper Load** | 1 sample (`paper_load`) | 240ms: high-pass paper-feed friction whoosh + platen lock click (`260Hz` at `170ms`) | Fixed pitch (`1.0x`) |
+| **Carriage Return** | 1 sample (`carriage_return`) | 280ms: rail friction zip + 3 typeday ratchet ticks (`15ms, 45ms, 75ms`) + heavy stop clunk (`145Hz` at `160ms`) | Fixed pitch (`1.0x`), priority `2` |
+| **Paper Load** | 1 sample (`paper_load`) | 240ms: high-pass paper-feed friction whoosh + typeday lock click (`260Hz` at `170ms`) | Fixed pitch (`1.0x`) |
 
 ## 3. Synchronized Haptics (`VibrationEffect`)
 - **Letter / Number Key**: `VibrationEffect.EFFECT_TICK` (crisp, light mechanical detent).

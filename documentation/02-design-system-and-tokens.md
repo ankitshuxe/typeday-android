@@ -36,7 +36,7 @@
 
 ## 3. Hardware Component Geometry
 - **Paper Top Corner Radius**: `28.dp` (top-left and top-right only; bottom edge runs flush).
-- **Platen Rail (`railY`)**: Positioned at `70%` of sheet height (`h * 0.70f`); active typing baseline sits `34.dp` above `railY`.
+- **TypeDay Rail (`railY`)**: Positioned at `70%` of sheet height (`h * 0.70f`); active typing baseline sits `34.dp` above `railY`.
 - **Brushed Steel Rail**: `14.dp` height, vertical metallic gradient (`#4F5459` → `#70767D` → `#2B2F33` → `#17191C`), flanked by `14.dp × 20.dp` `#1C1D1F` rubberized end-caps.
 - **Print-Head Capsule**: `84.dp × 38.dp` pill (`cornerRadius = 19.dp`), `4.dp` soft drop shadow.
   - **Cream Ceramic Skin**: `#FAF6EE` → `#EDE6D8` → `#D5CCB9`
