@@ -1,6 +1,7 @@
 package com.typeday.journal.ui.screens
 
 import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -228,6 +229,25 @@ fun SettingsScreen(
                             }
                             context.startActivity(Intent.createChooser(intent, "Export TypeDay"))
                         }
+                    }
+                    .padding(vertical = 4.dp)
+            )
+
+            HorizontalDivider(color = dividerColor)
+
+            Text(
+                text = "Privacy Policy →",
+                fontFamily = MontserratFontFamily,
+                fontSize = 14.sp,
+                color = primaryTextColor,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        val intent = Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://ankitshuxe.github.io/typeday-android/")
+                        )
+                        context.startActivity(intent)
                     }
                     .padding(vertical = 4.dp)
             )
